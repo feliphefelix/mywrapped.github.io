@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wrapped Mor 💜</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #000; }
+    #root { height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const PHOTOS = [
+      "https://i.imgur.com/qkPIGoR.jpeg",
+      "https://i.imgur.com/eKB3vr8.jpeg",
+      "https://i.imgur.com/MDserwK.jpeg",
+    ];
+
+    const SLIDES = [
+      { id: "intro", bg: "linear-gradient(135deg, #1DB954 0%, #191414 50%, #1DB954 100%)", type: "content" },
+      { id: "photo1", bg: "#0a0a0a", type: "photo", photoIndex: 0 },
+      { id: "minutes", bg: "linear-gradient(135deg, #E8115B 0%, #4A0E2E 50%, #E8115B 100%)", type: "content" },
+      { id: "photo2", bg: "#0a0a0a", type: "photo", photoIndex: 1 },
+      { id: "top-music", bg: "linear-gradient(135deg, #F037A5 0%, #1A0533 50%, #7B2FBE 100%)", type: "content" },
+      { id: "raiva", bg: "linear-gradient(135deg, #FF6B35 0%, #3D0C02 50%, #FF6B35 100%)", type: "content" },
+      { id: "photo3", bg: "#0a0a0a", type: "photo", photoIndex: 2 },
+      { id: "top-moments", bg: "linear-gradient(135deg, #1ED760 0%, #0B3D1A 50%, #1ED760 100%)", type: "content" },
+      { id: "teamo", bg: "linear-gradient(135deg, #E8115B 0%, #FF6B9D 30%, #C62368 70%, #E8115B 100%)", type: "content" },
+    ];
+
+    const STATS = {
+      raivaMinutes: 4327,
+      vezesQueRiu: 9847,
+      abracos: 2190,
+      beijos: "∞",
+      reconciliacoes: 47,
+      minutosJuntos: 312480,
+    };
+
+    function AnimatedNumber({ target, duration = 2000, suffix = "" }) {
+      const [current, setCurrent] = useState(0);
+      const [started, setStarted] = useState(false);
+      const ref = useRef(null);
+
+      useEffect(() => {
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) setStarted(true);
+        }, { threshold: 0.5 });
+        if (ref.current) observer.observe(ref.current);
+        return () => observer.disconnect();
+      }, []);
+
+      useEffect(() => {
+        if (!started) return;
+        const num = typeof target === "number" ? target : 0;
+        if (num === 0) { setCurrent(target); return; }
+        let start = 0;
+        const step = num / (duration / 16);
+        const timer = setInterval(() => {
+          start += step;
+          if (start >= num) { setCurrent(num); clearInterval(timer); }
+          else setCurrent(Math.floor(start));
+        }, 16);
+        return () => clearInterval(timer);
+      }, [started, target, duration]);
+
+      return <span ref={ref}>{typeof current === "number" ? current.toLocaleString("pt-BR") : current}{suffix}</span>;
+    }
+
+    function ParticleField({ color = "#fff", count = 30 }) {
+      const particles = useRef(
+        Array.from({ length: count }, (_, i) => ({
+          id: i, x: Math.random() * 100, y: Math.random() * 100,
+          size: Math.random() * 4 + 1, dur: Math.random() * 8 + 4,
+          delay: Math.random() * 5, opacity: Math.random() * 0.5 + 0.1,
+        }))
+      ).current;
+      return (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {particles.map((p) => (
+            <div key={p.id} style={{
+              position: "absolute", left: `${p.x}%`, top: `${p.y}%`,
+              width: p.size, height: p.size, borderRadius: "50%",
+              background: color, opacity: p.opacity,
+              animation: `floatParticle ${p.dur}s ease-in-out ${p.delay}s infinite alternate`,
+            }} />
+          ))}
+        </div>
+      );
+    }
+
+    function HeartBurst() {
+      const hearts = useRef(
+        Array.from({ length: 20 }, (_, i) => ({
+          id: i, x: Math.random() * 100, delay: Math.random() * 3,
+          dur: Math.random() * 3 + 2, size: Math.random() * 20 + 10,
+        }))
+      ).current;
+      return (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {hearts.map((h) => (
+            <div key={h.id} style={{
+              position: "absolute", left: `${h.x}%`, bottom: "-20px",
+              fontSize: h.size, animation: `heartFloat ${h.dur}s ease-out ${h.delay}s infinite`, opacity: 0,
+            }}>❤️</div>
+          ))}
+        </div>
+      );
+    }
+
+    function PhotoSlide({ photoIndex, visible }) {
+      const captions = ["Nós ❤️", "Essa carinha brava 😘", "Minha linda 💜"];
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", padding: 24, position: "relative",
+          opacity: visible ? 1 : 0, transform: visible ? "scale(1)" : "scale(0.85)",
+          transition: "all 1s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <div style={{
+            position: "relative", maxWidth: 300, maxHeight: "65vh",
+            borderRadius: 16, overflow: "hidden",
+            boxShadow: "0 20px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.1)",
+            animation: visible ? "fadeInUp 0.8s ease both" : "none",
+          }}>
+            <img src={PHOTOS[photoIndex]} alt="" style={{
+              width: "100%", height: "100%", objectFit: "cover", display: "block",
+            }} />
+            <div style={{
+              position: "absolute", bottom: 0, left: 0, right: 0,
+              background: "linear-gradient(transparent, rgba(0,0,0,0.8))",
+              padding: "40px 20px 20px",
+            }}>
+              <p style={{
+                fontFamily: "'Poppins', sans-serif", fontSize: 16,
+                color: "#fff", margin: 0, textAlign: "center", fontWeight: 500,
+              }}>{captions[photoIndex]}</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function MusicPlayer() {
+      const [playing, setPlaying] = useState(false);
+      const [progress, setProgress] = useState(0);
+      const playerRef = useRef(null);
+
+      useEffect(() => {
+        if (!playing) return;
+        const timer = setInterval(() => setProgress((p) => (p >= 100 ? 0 : p + 0.5)), 100);
+        return () => clearInterval(timer);
+      }, [playing]);
+
+      const handlePlay = () => {
+        const newPlaying = !playing;
+        setPlaying(newPlaying);
+        if (playerRef.current) {
+          if (newPlaying) {
+            playerRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+          } else {
+            playerRef.current.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+          }
+        }
+      };
+
+      const bars = useRef(Array.from({ length: 32 }, (_, i) => i)).current;
+
+      return (
+        <div style={{ width: "100%", maxWidth: 340 }}>
+          <div style={{
+            background: "rgba(255,255,255,0.08)", borderRadius: 16,
+            padding: "24px 20px", backdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.1)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 20 }}>
+              <div style={{
+                width: 56, height: 56, borderRadius: 8,
+                background: "linear-gradient(135deg, #E8115B, #7B2FBE)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 24, flexShrink: 0,
+                animation: playing ? "pulse 1.5s ease-in-out infinite" : "none",
+              }}>💜</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{
+                  fontFamily: "'Poppins', sans-serif", fontWeight: 700,
+                  fontSize: 15, color: "#fff",
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                }}>Nossa Música</div>
+                <div style={{
+                  fontFamily: "'Poppins', sans-serif", fontSize: 12,
+                  color: "rgba(255,255,255,0.6)", marginTop: 2,
+                }}>Feliphe & Mor</div>
+              </div>
+            </div>
+            <div style={{
+              display: "flex", alignItems: "flex-end", justifyContent: "center",
+              gap: 3, height: 48, marginBottom: 16,
+            }}>
+              {bars.map((i) => (
+                <div key={i} style={{
+                  width: 4, borderRadius: 2,
+                  background: "linear-gradient(to top, #E8115B, #F037A5)",
+                  height: playing ? undefined : 4,
+                  animation: playing ? `equalizer ${(0.4 + (i % 5) * 0.1).toFixed(1)}s ease-in-out ${((i % 3) * 0.1).toFixed(1)}s infinite alternate` : "none",
+                  transition: "height 0.3s", minHeight: 4,
+                }} />
+              ))}
+            </div>
+            <div style={{
+              width: "100%", height: 4, background: "rgba(255,255,255,0.15)",
+              borderRadius: 2, marginBottom: 16, overflow: "hidden",
+            }}>
+              <div style={{
+                width: `${progress}%`, height: "100%", background: "#1DB954",
+                borderRadius: 2, transition: "width 0.1s linear",
+              }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <button onClick={handlePlay} style={{
+                width: 56, height: 56, borderRadius: "50%", background: "#1DB954",
+                border: "none", cursor: "pointer", display: "flex",
+                alignItems: "center", justifyContent: "center", fontSize: 24, color: "#000",
+                transition: "transform 0.2s, box-shadow 0.2s",
+                boxShadow: "0 4px 24px rgba(29,185,84,0.4)",
+              }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.1)")}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+              >{playing ? "⏸" : "▶"}</button>
+              
+            </div>
+            <div>
+              <a target="_BLANK" href="https://open.spotify.com/track/3MZasYL4eB4Tm2U2LZ58tj" style={{color:'white'}}>Clica aqui pra ouvir (não consegui colocar por causa dos direitos autorais kkkk)</a>
+              </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SlideIntro({ visible }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(40px)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <ParticleField color="#1DB954" count={20} />
+          <div style={{
+            width: 80, height: 80, borderRadius: 20, background: "#1DB954",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 40, marginBottom: 32,
+            boxShadow: "0 8px 40px rgba(29,185,84,0.5)",
+            animation: "pulse 2s ease-in-out infinite",
+          }}>🎵</div>
+          <h1 style={{
+            fontFamily: "'Unbounded', cursive",
+            fontSize: "clamp(28px, 7vw, 52px)", fontWeight: 900, color: "#fff",
+            margin: 0, lineHeight: 1.1, letterSpacing: "-0.02em",
+          }}>Adine</h1>
+          <h2 style={{
+            fontFamily: "'Unbounded', cursive",
+            fontSize: "clamp(14px, 3.5vw, 22px)", fontWeight: 400,
+            color: "rgba(255,255,255,0.7)", margin: "12px 0 0",
+            letterSpacing: "0.1em", textTransform: "uppercase",
+          }}>Wrapped 2025</h2>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: 14,
+            color: "rgba(255,255,255,0.5)", marginTop: 40,
+            animation: "fadeInUp 1s ease 1s both",
+          }}>Deslize pra cima ↑</p>
+        </div>
+      );
+    }
+
+    function SlideMinutes({ visible }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "scale(1)" : "scale(0.8)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <ParticleField color="#E8115B" count={15} />
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 3vw, 16px)",
+            color: "rgba(255,255,255,0.7)", textTransform: "uppercase",
+            letterSpacing: "0.15em", margin: "0 0 12px",
+          }}>Esse ano você ficou</p>
+          <div style={{
+            fontFamily: "'Unbounded', cursive", fontSize: "clamp(48px, 14vw, 96px)",
+            fontWeight: 900, color: "#fff", lineHeight: 1,
+            textShadow: "0 0 60px rgba(232,17,91,0.6)",
+          }}><AnimatedNumber target={STATS.minutosJuntos} /></div>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(16px, 4vw, 24px)",
+            color: "#fff", fontWeight: 600, margin: "8px 0 0",
+          }}>minutos comigo</p>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: 13,
+            color: "rgba(255,255,255,0.5)", marginTop: 24, maxWidth: 260,
+          }}>Isso é mais do que 217 dias inteiros 💕</p>
+        </div>
+      );
+    }
+
+    function SlideTopMusic({ visible }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "translateX(0)" : "translateX(60px)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <ParticleField color="#F037A5" count={20} />
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 3vw, 16px)",
+            color: "rgba(255,255,255,0.7)", textTransform: "uppercase",
+            letterSpacing: "0.15em", margin: "0 0 24px",
+          }}>Sua #1 do ano foi</p>
+          <MusicPlayer />
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: 13,
+            color: "rgba(255,255,255,0.5)", marginTop: 20,
+          }}>Tocou no repeat 365 dias 🔁</p>
+        </div>
+      );
+    }
+
+    function SlideRaiva({ visible }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "rotate(0deg) scale(1)" : "rotate(-5deg) scale(0.8)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <ParticleField color="#FF6B35" count={15} />
+          <div style={{ fontSize: 56, marginBottom: 16, animation: "shake 0.5s ease-in-out infinite" }}>😤</div>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 3vw, 16px)",
+            color: "rgba(255,255,255,0.7)", textTransform: "uppercase",
+            letterSpacing: "0.15em", margin: "0 0 12px",
+          }}>Minutos com raiva de mim</p>
+          <div style={{
+            fontFamily: "'Unbounded', cursive", fontSize: "clamp(48px, 14vw, 88px)",
+            fontWeight: 900, color: "#fff", lineHeight: 1,
+            textShadow: "0 0 60px rgba(255,107,53,0.6)",
+          }}><AnimatedNumber target={STATS.raivaMinutes} /></div>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(14px, 3.5vw, 18px)",
+            color: "#fff", fontWeight: 500, margin: "8px 0 0",
+          }}>minutos 🔥</p>
+          <div style={{
+            marginTop: 28, background: "rgba(255,255,255,0.08)",
+            borderRadius: 12, padding: "16px 24px", backdropFilter: "blur(10px)",
+          }}>
+            <p style={{
+              fontFamily: "'Poppins', sans-serif", fontSize: 13,
+              color: "rgba(255,255,255,0.6)", margin: 0,
+            }}>Mas todas as {STATS.reconciliacoes} brigas terminaram em</p>
+            <p style={{
+              fontFamily: "'Unbounded', cursive", fontSize: 20,
+              color: "#FF6B35", fontWeight: 700, margin: "4px 0 0",
+            }}>{STATS.reconciliacoes} reconciliações 💛</p>
+          </div>
+        </div>
+      );
+    }
+
+    function SlideTopMoments({ visible }) {
+      const moments = [
+        { emoji: "😂", label: "Risadas", value: STATS.vezesQueRiu },
+        { emoji: "🤗", label: "Abraços", value: STATS.abracos },
+        { emoji: "💋", label: "Beijos", value: STATS.beijos },
+      ];
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(50px)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <ParticleField color="#1ED760" count={20} />
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 3vw, 16px)",
+            color: "rgba(255,255,255,0.7)", textTransform: "uppercase",
+            letterSpacing: "0.15em", margin: "0 0 32px",
+          }}>Seus Top Momentos</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%", maxWidth: 300 }}>
+            {moments.map((m, i) => (
+              <div key={m.label} style={{
+                background: "rgba(255,255,255,0.08)", borderRadius: 16,
+                padding: "20px 24px", display: "flex", alignItems: "center", gap: 16,
+                backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.06)",
+                animation: visible ? `fadeInUp 0.6s ease ${0.2 + i * 0.15}s both` : "none",
+              }}>
+                <span style={{ fontSize: 32 }}>{m.emoji}</span>
+                <div style={{ flex: 1, textAlign: "left" }}>
+                  <div style={{
+                    fontFamily: "'Poppins', sans-serif", fontSize: 12,
+                    color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em",
+                  }}>{m.label}</div>
+                  <div style={{
+                    fontFamily: "'Unbounded', cursive", fontSize: 28, fontWeight: 800, color: "#fff",
+                  }}>{typeof m.value === "number" ? <AnimatedNumber target={m.value} /> : m.value}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function SlideTeAmo({ visible }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          justifyContent: "center", height: "100%", textAlign: "center", padding: 32,
+          opacity: visible ? 1 : 0, transform: visible ? "scale(1)" : "scale(0.5)",
+          transition: "all 1s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <HeartBurst />
+          <div style={{ fontSize: 72, marginBottom: 24, animation: "heartbeat 1.2s ease-in-out infinite" }}>❤️</div>
+          <h1 style={{
+            fontFamily: "'Unbounded', cursive", fontSize: "clamp(36px, 10vw, 72px)",
+            fontWeight: 900, color: "#fff", margin: 0, lineHeight: 1.1,
+            textShadow: "0 0 80px rgba(232,17,91,0.7), 0 0 160px rgba(232,17,91,0.3)",
+          }}>Te Amo,</h1>
+          <h1 style={{
+            fontFamily: "'Unbounded', cursive", fontSize: "clamp(36px, 10vw, 72px)",
+            fontWeight: 900, color: "#fff", margin: "4px 0 0", lineHeight: 1.1,
+            textShadow: "0 0 80px rgba(232,17,91,0.7), 0 0 160px rgba(232,17,91,0.3)",
+          }}>Mor</h1>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: "clamp(14px, 3.5vw, 18px)",
+            color: "rgba(255,255,255,0.7)", marginTop: 24, maxWidth: 280, lineHeight: 1.6,
+          }}>Cada minuto com você, até os de raiva, valeu a pena demais. 💜</p>
+          <p style={{
+            fontFamily: "'Poppins', sans-serif", fontSize: 13,
+            color: "rgba(255,255,255,0.4)", marginTop: 32,
+          }}>Com amor, Feliphe 💕</p>
+        </div>
+      );
+    }
+
+    const CONTENT_COMPONENTS = {
+      intro: SlideIntro,
+      minutes: SlideMinutes,
+      "top-music": SlideTopMusic,
+      raiva: SlideRaiva,
+      "top-moments": SlideTopMoments,
+      teamo: SlideTeAmo,
+    };
+
+    function WrappedMor() {
+      const [currentSlide, setCurrentSlide] = useState(0);
+      const [isTransitioning, setIsTransitioning] = useState(false);
+      const containerRef = useRef(null);
+      const touchStartRef = useRef(null);
+      const lastScrollTime = useRef(0);
+
+      const goToSlide = useCallback((dir) => {
+        if (isTransitioning) return;
+        const next = currentSlide + dir;
+        if (next < 0 || next >= SLIDES.length) return;
+        setIsTransitioning(true);
+        setCurrentSlide(next);
+        setTimeout(() => setIsTransitioning(false), 800);
+      }, [currentSlide, isTransitioning]);
+
+      useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        const handleWheel = (e) => {
+          e.preventDefault();
+          const now = Date.now();
+          if (now - lastScrollTime.current < 900) return;
+          lastScrollTime.current = now;
+          goToSlide(e.deltaY > 0 ? 1 : -1);
+        };
+        const handleTouchStart = (e) => { touchStartRef.current = e.touches[0].clientY; };
+        const handleTouchEnd = (e) => {
+          if (touchStartRef.current === null) return;
+          const diff = touchStartRef.current - e.changedTouches[0].clientY;
+          if (Math.abs(diff) > 50) goToSlide(diff > 0 ? 1 : -1);
+          touchStartRef.current = null;
+        };
+        const handleKey = (e) => {
+          if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); goToSlide(1); }
+          if (e.key === "ArrowUp") { e.preventDefault(); goToSlide(-1); }
+        };
+        el.addEventListener("wheel", handleWheel, { passive: false });
+        el.addEventListener("touchstart", handleTouchStart);
+        el.addEventListener("touchend", handleTouchEnd);
+        window.addEventListener("keydown", handleKey);
+        return () => {
+          el.removeEventListener("wheel", handleWheel);
+          el.removeEventListener("touchstart", handleTouchStart);
+          el.removeEventListener("touchend", handleTouchEnd);
+          window.removeEventListener("keydown", handleKey);
+        };
+      }, [goToSlide]);
+
+      const slide = SLIDES[currentSlide];
+
+      return (
+        <>
+          <style>{`
+            @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap');
+            @keyframes floatParticle { 0% { transform: translateY(0) translateX(0); } 100% { transform: translateY(-30px) translateX(15px); } }
+            @keyframes fadeInUp { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: translateY(0); } }
+            @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+            @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.15); } 60% { transform: scale(1); } }
+            @keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+            @keyframes equalizer { 0% { height: 4px; } 100% { height: 36px; } }
+            @keyframes heartFloat { 0% { transform: translateY(0) scale(0); opacity: 0; } 10% { opacity: 0.8; transform: translateY(-20px) scale(1); } 100% { transform: translateY(-500px) scale(0.3); opacity: 0; } }
+            @keyframes photoGlow { 0%, 100% { box-shadow: 0 20px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.1); } 50% { box-shadow: 0 20px 80px rgba(0,0,0,0.8), 0 0 30px rgba(232,17,91,0.3); } }
+          `}</style>
+          <div ref={containerRef} style={{
+            width: "100%", height: "100vh", maxHeight: "100dvh",
+            background: slide.bg, transition: "background 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+            position: "relative", overflow: "hidden", cursor: "grab", userSelect: "none",
+          }} tabIndex={0}>
+            <div style={{
+              position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1,
+              background: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E")`,
+            }} />
+            <div style={{ position: "relative", zIndex: 2, height: "100%" }}>
+              {slide.type === "photo" ? (
+                <PhotoSlide photoIndex={slide.photoIndex} visible={true} />
+              ) : (
+                (() => { const Comp = CONTENT_COMPONENTS[slide.id]; return <Comp visible={true} />; })()
+              )}
+            </div>
+            <div style={{
+              position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)",
+              display: "flex", flexDirection: "column", gap: 10, zIndex: 10,
+            }}>
+              {SLIDES.map((s, i) => (
+                <button key={s.id} onClick={() => {
+                  if (!isTransitioning) {
+                    setIsTransitioning(true); setCurrentSlide(i);
+                    setTimeout(() => setIsTransitioning(false), 800);
+                  }
+                }} style={{
+                  width: i === currentSlide ? 10 : 8, height: i === currentSlide ? 10 : 8,
+                  borderRadius: "50%", border: "none", padding: 0, cursor: "pointer",
+                  background: i === currentSlide ? "#fff" : "rgba(255,255,255,0.3)",
+                  transition: "all 0.3s",
+                  boxShadow: i === currentSlide ? "0 0 12px rgba(255,255,255,0.5)" : "none",
+                }} />
+              ))}
+            </div>
+            <div style={{
+              position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)",
+              fontFamily: "'Poppins', sans-serif", fontSize: 12,
+              color: "rgba(255,255,255,0.3)", zIndex: 10, letterSpacing: "0.1em",
+            }}>{currentSlide + 1} / {SLIDES.length}</div>
+          </div>
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<WrappedMor />);
+  </script>
+</body>
+</html>
